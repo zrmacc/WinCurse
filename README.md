@@ -3,13 +3,13 @@
 
 [![R-CMD-check](https://github.com/zrmacc/WinCurse/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/zrmacc/WinCurse/actions/workflows/R-CMD-check.yaml)
 
-Zachary McCaw <br> Updated: 2020-09-15
+Zachary McCaw <br> Updated: 2026-12-13
 
 ### Description
 
 This package calculates the winner’s curse correction using the model
 proposed by [Turley *et al*
-(2018)](https://pubmed.ncbi.nlm.nih.gov/29292387/), implemented via the
+(2018)](https://doi.org/10.1038/s41588-017-0009-4), implemented via the
 Expectation-Maximization algorithm. Also see
 [MGMM](https://github.com/zrmacc/MGMM) for fitting Gaussian Mixture
 Models more generally.
@@ -22,17 +22,17 @@ devtools::install_github(repo = 'zrmacc/WinCurse')
 
 ## Model
 
-See the model specification
-[here](https://github.com/zrmacc/WinCurse/blob/master/vignettes/Model.pdf).
-The parameters estimated by this package are the probability of
-membership to the null component (pi) and the variance component (tau^2)
-of the non-null component.
+The [package
+vignette](https://github.com/zrmacc/WinCurse/blob/master/vignettes/WinCurse.Rmd)
+describes the model and its assumptions. The parameters estimated by
+this package are the probability of membership to the null component
+(pi) and the variance component (tau^2) of the non-null component.
 
 ## Examples
 
 ### Data
 
-Example may be loaded via:
+Load the example data with the following commands.
 
 ``` r
 library(WinCurse)
@@ -48,7 +48,7 @@ head(wc_data)
     ## 5        1  0.072490809 0.10000000
     ## 6        0 -0.007482795 0.09950372
 
-Here:
+The example contains three columns.
 
 - `non_null` is the generative component, 1 if non-null, 0 if null.
 - `theta` is the estimated parameter.
@@ -91,13 +91,13 @@ slots.
 head(fit@Assignments)
 ```
 
-    ##   non_null    entroy
-    ## 1        1 0.8230338
-    ## 2        0 0.5203778
-    ## 3        0 0.9455816
-    ## 4        0 0.7154702
-    ## 5        0 0.5747059
-    ## 6        0 0.5075906
+    ##   non_null   entropy
+    ## 1        1 0.8228554
+    ## 2        0 0.5206219
+    ## 3        0 0.9457127
+    ## 4        0 0.7157169
+    ## 5        0 0.5749564
+    ## 6        0 0.5078327
 
 - `@Estimates` containing the final parameter estimates:
 
@@ -106,10 +106,10 @@ fit@Estimates
 ```
 
     ## $pi
-    ## [1] 0.7656391
+    ## [1] 0.7655225
     ## 
     ## $tau2
-    ## [1] 0.04803447
+    ## [1] 0.04801547
 
 - `@Expectations` containing the posterior expected effect size given
   the observed effect size. The posterior expectations are shrunk
@@ -119,8 +119,8 @@ fit@Estimates
 head(fit@Expectations)
 ```
 
-    ## [1]  0.165374887 -0.001272114 -0.059008241  0.020476311  0.008183376
-    ## [6] -0.000698325
+    ## [1]  0.165390142 -0.001272932 -0.059030208  0.020487591  0.008188462
+    ## [6] -0.000698782
 
 - `@Responsibilities` containing the posterior probabilities of
   membership to the null and non-null components.
@@ -130,17 +130,16 @@ head(fit@Responsibilities)
 ```
 
     ##        null  non_null
-    ## 1 0.2575546 0.7424454
-    ## 2 0.8831021 0.1168979
-    ## 3 0.6364610 0.3635390
-    ## 4 0.8032057 0.1967943
-    ## 5 0.8636100 0.1363900
-    ## 6 0.8874397 0.1125603
+    ## 1 0.2574379 0.7425621
+    ## 2 0.8830184 0.1169816
+    ## 3 0.6362987 0.3637013
+    ## 4 0.8030841 0.1969159
+    ## 5 0.8635159 0.1364841
+    ## 6 0.8873584 0.1126416
 
 ### Posterior Expectations
 
-For pre-computed pi and tau^2, the posterior expected effect size may be
-calculated via:
+Use `PostExp` to compute posterior means for known mixture parameters.
 
 ``` r
 post_exp <- PostExp(

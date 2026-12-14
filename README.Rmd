@@ -1,14 +1,14 @@
 ---
 output:
   github_document
---- 
+---
 
 # Compute Winner's Curse Correction
 
 [![R-CMD-check](https://github.com/zrmacc/WinCurse/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/zrmacc/WinCurse/actions/workflows/R-CMD-check.yaml)
 
 Zachary McCaw <br>
-Updated: 2020-09-15
+Updated: 2026-12-13
 
 ```{r global_options, include=FALSE}
 knitr::opts_chunk$set(cache = FALSE)
@@ -16,7 +16,7 @@ knitr::opts_chunk$set(cache = FALSE)
 
 ### Description
 
-This package calculates the winner's curse correction using the model proposed by [Turley *et al* (2018)](https://pubmed.ncbi.nlm.nih.gov/29292387/), implemented via the Expectation-Maximization algorithm. Also see [MGMM](https://github.com/zrmacc/MGMM) for fitting Gaussian Mixture Models more generally. 
+This package calculates the winner's curse correction using the model proposed by [Turley *et al* (2018)](https://doi.org/10.1038/s41588-017-0009-4), implemented via the Expectation-Maximization algorithm. Also see [MGMM](https://github.com/zrmacc/MGMM) for fitting Gaussian Mixture Models more generally.
 
 ## Installation
 
@@ -25,13 +25,13 @@ devtools::install_github(repo = 'zrmacc/WinCurse')
 ```
 
 ## Model
-See the model specification [here](https://github.com/zrmacc/WinCurse/blob/master/inst/extdata/Model.pdf). After installing the package, the PDF is also available as `system.file("extdata", "Model.pdf", package = "WinCurse")`. The parameters estimated by this package are the probability of membership to the null component (pi) and the variance component (tau^2) of the non-null component. 
+The [package vignette](https://github.com/zrmacc/WinCurse/blob/master/vignettes/WinCurse.Rmd) describes the model and its assumptions. The parameters estimated by this package are the probability of membership to the null component (pi) and the variance component (tau^2) of the non-null component.
 
 ## Examples
 
 ### Data
 
-Example may be loaded via:
+Load the example data with the following commands.
 
 ```{R}
 library(WinCurse)
@@ -39,17 +39,17 @@ data(wc_data)
 head(wc_data)
 ```
 
-Here: 
+The example contains three columns.
 
-* `non_null` is the generative component, 1 if non-null, 0 if null. 
-* `theta` is the estimated parameter. 
-* `se` is the standard error of the estimated parameter. 
+* `non_null` is the generative component, 1 if non-null, 0 if null.
+* `theta` is the estimated parameter.
+* `se` is the standard error of the estimated parameter.
 
-The true pi = 0.75 and the true tau^2 = 0.05. 
+The true pi = 0.75 and the true tau^2 = 0.05.
 
 ### Estimation
 
-To fit the winner's curse model: 
+To fit the winner's curse model:
 ```{r}
 fit <- fit.WinCurse(
   theta = wc_data$theta,
@@ -65,7 +65,7 @@ show(fit)
 
 The output of `fit.WinCurse` is an object of class `winCurse` with these slots.
 
-* `@Assignments` containing the component assignments and normalized (0,1) assignment entropy. Higher entropy means the assignment is less certain. 
+* `@Assignments` containing the component assignments and normalized (0,1) assignment entropy. Higher entropy means the assignment is less certain.
 
 ```{r}
 head(fit@Assignments)
@@ -77,19 +77,19 @@ head(fit@Assignments)
 fit@Estimates
 ```
 
-* `@Expectations` containing the posterior expected effect size given the observed effect size. The posterior expectations are shrunk towards zero. 
+* `@Expectations` containing the posterior expected effect size given the observed effect size. The posterior expectations are shrunk towards zero.
 
 ```{r}
 head(fit@Expectations)
 ```
-* `@Responsibilities` containing the posterior probabilities of membership to the null and non-null components. 
+* `@Responsibilities` containing the posterior probabilities of membership to the null and non-null components.
 
 ```{r}
 head(fit@Responsibilities)
 ```
 
 ### Posterior Expectations
-For pre-computed pi and tau^2, the posterior expected effect size may be calculated via:
+Use `PostExp` to compute posterior means for known mixture parameters.
 ```{r}
 post_exp <- PostExp(
   theta = wc_data$theta,

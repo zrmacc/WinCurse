@@ -64,9 +64,10 @@ Responsibility <- function(
   
   # Null probability.
   if (pi == 0 || pi == 1) return(rep(pi, length(theta)))
-  log0 <- dnorm(theta, 0, se, log = TRUE) + log(pi)
-  log1 <- dnorm(theta, 0, sqrt(se^2 + tau2), log = TRUE) + log1p(-pi)
-  gamma <- stats::plogis(log0 - log1)
+  # Compute the log density ratio directly before applying Bayes' rule.
+  v <- se^2
+  log_ratio <- 0.5 * (log1p(tau2 / v) - (theta / se)^2 * (tau2 / (v + tau2)))
+  gamma <- stats::plogis(log(pi) - log1p(-pi) + log_ratio)
   return(gamma)
 }
 

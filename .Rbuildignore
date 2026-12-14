@@ -15,3 +15,8 @@
 ^vignettes\/\*\.bbl$
 ^vignettes\/\*\.blg$
 ^Development$
+
+^README[.](Rmd|html)$
+^README_files$
+^README_cache$
+^.*[.]Rcheck$

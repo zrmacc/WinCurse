@@ -1,0 +1,10 @@
+test_that("posterior means and variance updates remain finite at boundaries", {
+  expect_true(is.finite(PostExp(100, 0.01, 0.5, 0.01)))
+  expect_equal(PostExp(100, 0.01, 1, 0.01), 0)
+  expect_true(is.finite(EM.Update(c(0, 0), c(1, 1), 0.5, 0.1)$tau2))
+  u <- EM.Update(c(0, 10), c(0.001, 1), 0.5, 0.1)
+  expect_gt(u$tau2, 1)
+  expect_gt(u$delta, 0)
+  q <- function(p) EM.Objective(0, 1, p, 1, 0.5)
+  expect_gt(q(0.5), q(0.8))
+})

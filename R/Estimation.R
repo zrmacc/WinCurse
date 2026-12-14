@@ -12,8 +12,8 @@
   if (!is.numeric(theta) || !is.numeric(se)) {
     stop("'theta' and 'se' must be numeric.")
   }
-  if (any(is.na(theta)) || any(is.na(se))) {
-    stop("'theta' and 'se' must not contain NA or NaN.")
+  if (any(!is.finite(theta)) || any(!is.finite(se))) {
+    stop("'theta' and 'se' must contain finite values.")
   }
   if (length(theta) != length(se)) {
     stop("'theta' and 'se' must have the same length.")
@@ -33,7 +33,7 @@
   if (!is.numeric(pi) || length(pi) != 1L || is.na(pi) || pi < 0 || pi > 1) {
     stop("'pi' must be a single number in [0, 1].")
   }
-  if (!is.numeric(tau2) || length(tau2) != 1L || is.na(tau2) || tau2 <= 0) {
+  if (!is.numeric(tau2) || length(tau2) != 1L || !is.finite(tau2) || tau2 <= 0) {
     stop("'tau2' must be a single positive number.")
   }
   return(invisible(NULL))
@@ -63,21 +63,10 @@ Responsibility <- function(
 ) { 
   
   # Null probability.
-  p0 <- dnorm(
-    x = theta,
-    mean = 0,
-    sd = se
-  ) * pi
-  
-  # Alternative probability.
-  p1 <- dnorm(
-    x = theta,
-    mean = 0,
-    sd = sqrt(se^2 + tau2)
-  ) * (1 - pi)
-  
-  # Responsibilities.
-  gamma <- p0 / (p0 + p1)
+  if (pi == 0 || pi == 1) return(rep(pi, length(theta)))
+  log0 <- dnorm(theta, 0, se, log = TRUE) + log(pi)
+  log1 <- dnorm(theta, 0, sqrt(se^2 + tau2), log = TRUE) + log1p(-pi)
+  gamma <- stats::plogis(log0 - log1)
   return(gamma)
 }
 
@@ -115,7 +104,10 @@ EM.Objective <- function(
     sd = sqrt(se^2 + tau2),
     log = TRUE
   )
+  # Include the expected component log probabilities, with 0 log 0 = 0.
   out <- sum(summand)
+  if (any(gamma > 0)) out <- out + sum(gamma) * log(pi)
+  if (any(gamma < 1)) out <- out + sum(1 - gamma) * log1p(-pi)
   return(out)
 }
 
@@ -193,16 +185,25 @@ EM.Update <- function(
   )
 
   # Update tau2 (data-dependent upper bound).
-  tau2.new <- uniroot(
-    f = function(x) {
-      EM.Score(
-        theta = theta, se = se, tau2 = x, gamma = gamma
-      )
-    },
-    lower = 1e-8,
-    upper = max(1, tau2.upper),
-    extendInt = "downX"
-  )$root
+  score <- function(x) EM.Score(theta, se, x, gamma)
+  # A negative score near zero need not imply a boundary optimum when
+  # observation variances differ. Include the current value for ascent.
+  lower <- min(1e-8, tau2)
+  upper <- max(1, tau2.upper, theta^2, tau2)
+  candidates <- c(tau2, lower)
+  if (score(tau2) > 0) {
+    candidates <- c(candidates, uniroot(score, c(tau2, upper), tol = 1e-10)$root)
+  } else if (score(lower) > 0) {
+    candidates <- c(candidates, uniroot(score, c(lower, tau2), tol = 1e-10)$root)
+  } else if (any(theta^2 > se^2 + lower)) {
+    # Check for an interior mode when both endpoint scores are negative.
+    target <- function(x) EM.Objective(theta, se, pi, exp(x), gamma)
+    fit <- stats::optimize(target, log(c(lower, upper)), maximum = TRUE)
+    candidates <- c(candidates, exp(fit$maximum))
+  }
+  values <- vapply(candidates, function(x) EM.Objective(theta, se, pi, x, gamma),
+                   numeric(1))
+  tau2.new <- candidates[which.max(values)]
 
   # Update pi.
   pi.new <- sum(gamma) / length(theta)
@@ -325,6 +326,7 @@ fit.WinCurse <- function(
   .ValidateThetaSe(theta = theta, se = se)
 
   n <- length(theta)
+  if (n < 2L) stop("Supply at least two estimates for fitting.")
   if (is.null(pi)) {
     pi <- 0.5
   }
@@ -335,6 +337,7 @@ fit.WinCurse <- function(
     }
   }
 
+  .ValidatePiTau2(pi, tau2)
   tau2.upper <- max(1, 10 * max(se^2), stats::var(theta))
 
   niter <- 0L
@@ -350,7 +353,7 @@ fit.WinCurse <- function(
     )
     niter <- i
 
-    if (update$delta <= 0) {
+    if (update$delta < -sqrt(.Machine$double.eps)) {
       warning("EM objective did not increase (iteration ", i, "); stopping.")
       break
     }
